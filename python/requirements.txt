@@ -1,0 +1,6 @@
+Flask
+pandas
+numpy==1.26.4
+scikit-learn==1.6.1
+gunicorn
+werkzeug==2.3.7

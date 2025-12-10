@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Car Price Prediction</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <style>
+        body {
+            background: linear-gradient(135deg,#eef2f7,#dfe9f3);
+            font-family: "Segoe UI", Roboto, Arial, sans-serif;
+        }
+        .container {
+            width: 480px;
+            margin: 60px auto;
+            background: #fff;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 8px 28px rgba(20,30,60,0.12);
+        }
+        h2 { text-align:center; color:#243b55; margin-bottom:18px; }
+        label { display:block; margin-top:12px; color:#333; font-weight:600; }
+        select, input {
+            width:100%;
+            padding:10px 12px;
+            margin-top:8px;
+            border-radius:8px;
+            border:1px solid #cbd5e1;
+            font-size:15px;
+            box-sizing: border-box;
+        }
+        button {
+            width:100%;
+            padding:12px;
+            margin-top:18px;
+            background:#2b6cb0;
+            color:#fff;
+            border:none;
+            border-radius:10px;
+            cursor:pointer;
+            font-weight:700;
+            font-size:16px;
+        }
+        button:hover { background:#234f85; }
+        .note { font-size:13px; color:#666; margin-top:8px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Car Price Prediction</h2>
+
+    <form action="/predict" method="POST" id="predictForm">
+
+        <label for="company">Company</label>
+        <select id="company" name="company" required>
+            <option value="">-- Select Company --</option>
+            <!-- company options are injected by JS -->
+        </select>
+
+        <label for="model">Model</label>
+        <select id="model" name="name" required>
+            <option value="">-- Select Model --</option>
+            <!-- model options will be injected by JS -->
+        </select>
+
+        <label for="year">Year of Purchase</label>
+        <select id="year" name="year" required>
+            <option value="">-- Select Year --</option>
+            <script>
+                // build year options client-side
+                const start = 2025, end = 1990;
+                for (let y = start; y >= end; y--) {
+                    document.write(`<option value="${y}">${y}</option>`);
+                }
+            </script>
+        </select>
+
+        <label for="fuel">Fuel Type</label>
+        <select id="fuel" name="fuel_type" required>
+            <option value="">-- Select Fuel Type --</option>
+            <option value="Petrol">Petrol</option>
+            <option value="Diesel">Diesel</option>
+            <option value="CNG">CNG</option>
+        </select>
+
+        <label for="kms">KMs Driven</label>
+        <input id="kms" name="kms_driven" type="number" placeholder="e.g. 45000" min="0" required>
+
+        <button type="submit">Predict Price</button>
+        <p class="note">If model list does not change after selecting company, open browser console (F12) and tell me the error message.</p>
+    </form>
+</div>
+
+<script>
+    // Company -> Models mapping (derived from your dataset)
+    const models = {
+        "Maruti": ["Alto 800","Alto","Swift","Swift Dzire","Wagon R","Zen Estilo","Celerio","SX4","Ritz","Baleno"],
+        "Hyundai": ["Santro Xing","Grand i10","i10","i20","Verna","Creta","Elantra","Eon"],
+        "Honda": ["City","Amaze","Jazz","Civic","Accord","WR-V","BR-V"],
+        "Mahindra": ["Bolero","Scorpio","XUV500","Thar","Jeep CL550","KUV100","TUV300"],
+        "Toyota": ["Corolla Altis","Etios","Innova","Fortuner"],
+        "Tata": ["Indica","Bolt","Zest","Nano","Tiago","Tigor"],
+        "Ford": ["EcoSport","Figo","Endeavour"],
+        "Volkswagen": ["Polo","Vento","Ameo"],
+        "Skoda": ["Rapid","Fabia"],
+        "Renault": ["Kwid","Duster","Triber"],
+        "BMW": ["3-Series","5-Series"],
+        "Mercedes-Benz": ["C-Class","E-Class"],
+        "Audi": ["A4","A6","Q3"],
+        "Jaguar": ["XF"],
+        "Volvo": ["V40"],
+        "MG": ["Hector"],
+        "Nissan": ["Micra"],
+        "Chevrolet": ["Beat","Spark"],
+        "Kia": ["Seltos"],
+        "Fiat": ["Punto"],
+        "Opel": ["Astra"],
+        "Mitsubishi": ["Pajero"],
+        "Datsun": ["Redi-GO"],
+        "Land": ["Rover"]
+    };
+
+    // Helper: sort companies alphabetically for a nicer dropdown
+    const companies = Object.keys(models).sort((a,b) => a.localeCompare(b));
+
+    // Populate company select
+    const companySel = document.getElementById('company');
+    companies.forEach(comp => {
+        // set option value exactly the key used in models map
+        const opt = document.createElement('option');
+        opt.value = comp;
+        opt.textContent = comp;
+        companySel.appendChild(opt);
+    });
+
+    const modelSel = document.getElementById('model');
+
+    // When company changes, update models list
+    function updateModels() {
+        const selectedCompany = (companySel.value || '').trim();
+        // clear previous options
+        modelSel.innerHTML = '';
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = '-- Select Model --';
+        modelSel.appendChild(placeholder);
+
+        if (!selectedCompany) {
+            // no company selected -> done
+            return;
+        }
+
+        // find models for selected company (case-sensitive to keys)
+        const list = models[selectedCompany];
+
+        if (!Array.isArray(list)) {
+            // guard — if company not found, fallback: use all models
+            console.warn('No models found for company:', selectedCompany);
+            const fallback = [].concat(...Object.values(models));
+            populateModelOptions(fallback);
+            return;
+        }
+
+        populateModelOptions(list);
+    }
+
+    function populateModelOptions(list) {
+        // remove duplicates and sort
+        const uniq = Array.from(new Set(list.map(x => x.trim()))).sort((a,b) => a.localeCompare(b));
+        uniq.forEach(m => {
+            const o = document.createElement('option');
+            o.value = m;
+            o.textContent = m;
+            modelSel.appendChild(o);
+        });
+    }
+
+    // attach event
+    companySel.addEventListener('change', updateModels);
+
+    // Optional: if you want to preselect first company uncomment below:
+    // companySel.selectedIndex = 1;
+    // updateModels();
+</script>
+
+</body>
+</html>

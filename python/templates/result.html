@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Prediction Result</title>
+    <style>
+        body {
+            background: #f1f3f5;
+            font-family: Arial;
+        }
+        .box {
+            width: 450px;
+            margin: 120px auto;
+            padding: 30px;
+            background: white;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 5px 18px rgba(0,0,0,0.25);
+        }
+        h2 { font-size: 28px; color: #333; }
+        .price {
+            font-size: 40px;
+            font-weight: bold;
+            color: #4c6ef5;
+        }
+        a {
+            margin-top: 18px;
+            display: inline-block;
+            text-decoration: none;
+            padding: 10px 20px;
+            background: #4c6ef5;
+            color: white;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="box">
+    <h2>Predicted Car Price</h2>
+    <p class="price">₹ {{ price }}</p>
+
+    <a href="/">Predict Again</a>
+</div>
+
+</body>
+</html>
